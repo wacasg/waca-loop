@@ -79,7 +79,7 @@ def test_floor_and_org_rows_survive_the_sync():
     人員同期が steward を持ち越すのと同じ理屈。消すと下限が配達されなくなる。
     """
     previous = [
-        {"row_id": "FLOOR-01", "scope_unit": "org", "is_floor": True, "line": "床1"},
+        {"row_id": "FLOOR-01", "scope_unit": "org", "is_floor": True, "line": "下限1"},
         {"row_id": "ORG-3", "scope_unit": "org", "level": 2, "line": "組織全体"},
         {"row_id": "KYO-01", "scope_unit": "kyozai", "level": 2, "line": "ゼロ埋めのID"},
     ]
@@ -92,10 +92,10 @@ def test_floor_and_org_rows_survive_the_sync():
 
 
 def test_diff_summary_survives_rows_without_a_level():
-    """床行は level を持たない。差分表示がそれで落ちないこと."""
+    """下限行は level を持たない。差分表示がそれで落ちないこと."""
     out = diff_summary(
-        [{"row_id": "FLOOR-01", "line": "床1"}],
-        [{"row_id": "FLOOR-01", "line": "床1"}, {"row_id": "KYO-1", "level": 1, "line": "新"}],
+        [{"row_id": "FLOOR-01", "line": "下限1"}],
+        [{"row_id": "FLOOR-01", "line": "下限1"}, {"row_id": "KYO-1", "level": 1, "line": "新"}],
     )
     assert "追加 1" in out
 

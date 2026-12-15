@@ -138,8 +138,8 @@ later be extracted to Rust. Keep BigQuery out of these signatures.
 - The 4D-signature text in `signature/prompt.py` is **fixed Japanese prose injected verbatim**
   (§6) — don't reword or wrap it; E501 is per-file-ignored there for that reason.
 - Specs are mostly Japanese; identifiers are English, comments either, with `§X` cross-references.
-- AI-policy vocabulary is **level 0/1/2 (採用レベル) + 床行 (`is_floor`)**; the ledger's
-  `use_category` is `l2|l1|l0|prohibited` (三色 tokens are also accepted on input and mapped
+- AI-policy vocabulary is **level 0/1/2 (活用レベル = who finalizes the output) + 下限行 (`is_floor`)**; the ledger's
+  `use_category` is `l2|l1|l0|prohibited` (legacy 三色 tokens are also accepted on input and mapped
   1:1). Don't hard-code the 三色 vocabulary into new features.
 - Embedding provider is `bq_ml` in production (`sql/ddl/06_embedding_model.sql`); the offline
   default is the deterministic `HashingEmbedder` so tests run without cloud.

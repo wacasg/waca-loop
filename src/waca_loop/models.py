@@ -42,16 +42,17 @@ class ScopeSensitivity(StrEnum):
 class UseCategory(StrEnum):
     """台帳の利用区分 — **L0/L1/L2 ＋ 禁止列挙** (§2.2/§4.2).
 
-    ポリシーの語彙（L0/L1/L2＋禁止列挙）に揃えている。三色表記も 1:1 で写る:
-    🟢→``l2`` / 🟡→``l1`` / 🔴→``l0`` / 🔴床→``prohibited``。入力は
-    :func:`waca_loop.guard.normalize_use_category` が三色表記も受け付ける。
-    level は許可証ではなく**現在地マーカー**（policy 行の ``level`` と同じ意味）。
+    ポリシーの語彙（L0/L1/L2＋禁止列挙）に揃えている。Level は誰が出口を確定するかで決まる
+    （2＝仕組み / 1＝人 / 0＝AIを使わない）。旧表記の三色も 1:1 で写る:
+    🟢→``l2`` / 🟡→``l1`` / 🔴→``l0``（``prohibited`` に当たる旧表記は無い）。入力は
+    :func:`waca_loop.guard.normalize_use_category` が旧表記も受け付ける。
+    level は許可・禁止の区分ではなく**現在地マーカー**（policy 行の ``level`` と同じ意味）。
     """
 
-    L2 = "l2"                   # そのまま採用してよい（三色表記 🟢）
-    L1 = "l1"                   # 条件つき・安全チャネル経由（三色表記 🟡）
-    L0 = "l0"                   # いまは使わない・差し控える（三色表記 🔴）
-    PROHIBITED = "prohibited"   # 禁止列挙に該当＝下限（三色表記 🔴床）
+    L2 = "l2"                   # Level 2: 仕組みが出口を確定する業務（旧表記 🟢）
+    L1 = "l1"                   # Level 1: 人が出口を確定する業務（旧表記 🟡）
+    L0 = "l0"                   # Level 0: AIを使わない業務（旧表記 🔴）
+    PROHIBITED = "prohibited"   # 下限（禁止列挙）に該当
 
 
 class Kind(StrEnum):
@@ -359,16 +360,16 @@ class PolicyRule:
 
     ``scope_unit == "org"`` is the org-wide floor; otherwise it applies to that owner_unit.
     ``is_floor`` marks the absolute bright-lines the org fixes (not overridable downward);
-    floor rows carry no ``level``. Business rows carry the 採用レベル ``level``
-    (0=未使用 / 1=条件付き / 2=そのまま採用) — a current-adoption marker, not a
-    permission color.
+    floor rows carry no ``level``. Business rows carry the 活用レベル ``level``
+    (0=AIを使わない / 1=人が出口を確定 / 2=仕組みが出口を確定) — a current-state marker,
+    not a permission or prohibition.
     """
 
     row_id: str                 # human policy row id, e.g. "KYO-6" (stable key)
     scope_unit: str             # owner_unit; "org" = org-wide floor
     line: str                   # 「〜すること」 — the action the row governs
     effect: str = ""            # 「どう効かせる/迂回するか」 — detour / condition
-    level: int | None = None    # 採用レベル 0/1/2 (business rows); None for floor rows
+    level: int | None = None    # 活用レベル 0/1/2 (business rows); None for floor rows
     is_floor: bool = False
     status: str = "approved"    # approved | trial | draft
     version: int = 1

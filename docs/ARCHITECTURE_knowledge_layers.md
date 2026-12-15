@@ -34,7 +34,7 @@
 
 | 層 | 実体 | 役割 |
 |---|---|---|
-| 規範 | policy(レベル制 level 0-2+床行 is_floor) | 人が起案・承認する行。WACA Loop は配達係 |
+| 規範 | policy(レベル制 level 0-2+下限行 is_floor) | 人が起案・承認する行。WACA Loop は配達係 |
 | 計器 | survey_responses / improvement_tasks / tool_events | ループの健康測定(声・課題化・記録漏れ検知) |
 | 配管 | oauth_identity_map / embedding_model / vector index | 認証・検索インフラ |
 | バッファ | extraction_candidates | AI提案→人承認の一時置場。承認後は正典層へ消化 |

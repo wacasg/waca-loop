@@ -54,7 +54,7 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 1. **保管側**: `rows_for_actor(actor_id, *, days, limit, now=None, not_before=None)` を
    InMemory と BigQuery の両方に持つ。BigQuery は `actor_id = @actor_id AND occurred_at >= @since`
    （パラメータ束縛・パーティション列で期間を絞る）で、許可した列だけを SELECT する。
-   `@since` には §4.1 の結び付け時刻の床も畳み込む。
+   `@since` には §4.1 の結び付け時刻の下限も畳み込む。
 2. **サーバー側**: 返ってきた行を、もう一度 `actor_id == viewer.person_id` と
    `occurred_at >= since` で絞ってから返す。
 
@@ -79,24 +79,24 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 - 下限は `since = max(いま − days, 結び付け時刻)`。保管側（`@since`）とサーバー側の両方で
   かける（§4 の二重化）。返り値の `since` に実際の値を入れ、`notice` に
   「結び付けた時点より前の記録は含みません」と書く。
-- 床は `ServerContext._owner_floor()` が求め、`(since|None, 断る理由|None)` を返す。
+- 下限は `ServerContext._owner_floor()` が求め、`(since|None, 断る理由|None)` を返す。
   1リクエスト（=1コンテキスト）につき引き当ては高々1回で、結果はコンテキストに保持する。
   全ツールのリクエストごとに BigQuery を1回増やさないため、Viewer には「識別マップで
   解決したか」（`identity_mapped`）だけを載せ、時刻そのものは載せない。
 
-**床をかける経路（本人向けの台帳経路すべて）.**
+**下限をかける経路（本人向けの台帳経路すべて）.**
 
-| 経路 | 床の効き方 | 結び付け時刻が不明なとき |
+| 経路 | 下限の効き方 | 結び付け時刻が不明なとき |
 |---|---|---|
 | `export_my_usage` | `rows_for_actor(..., not_before=)`。保管側 `@since`＋サーバー側の再確認 | 空の結果＋理由（`refused=bind_unknown`） |
 | `start_policy_workbench` | `recent_summaries_for_actor(..., not_before=)`。BigQuery は `l.occurred_at >= @since`（パラメータ束縛）、InMemory も同じ規則、さらに workbench 内で再確認。`current_state` の要約と `source_log_ids` に前の持ち主の行が出ない | ツール自体は返す（方針の案内は出す）が、**要約も log_id も使わない**。`logs_withheld_reason` に理由 |
-| `request_log_deletion` | `withdraw(..., actor_not_before=)`。`actor_id` で一致した行は `occurred_at >= 床` のときだけ本人の行とみなす（BigQuery は INSERT…SELECT の WHERE 内、InMemory は `_owns`）。床より前の行は「見つからない」と同じ答え（存在の探りに使わせない）。`actor_raw`／`subject_hash` で一致する行（同じ Google sub が結び付け前に残した本人の行）は床の対象外 | 理由つきで断る（`usage_withdraw_refused` を残す） |
+| `request_log_deletion` | `withdraw(..., actor_not_before=)`。`actor_id` で一致した行は `occurred_at >= 下限` のときだけ本人の行とみなす（BigQuery は INSERT…SELECT の WHERE 内、InMemory は `_owns`）。下限より前の行は「見つからない」と同じ答え（存在の探りに使わせない）。`actor_raw`／`subject_hash` で一致する行（同じ Google sub が結び付け前に残した本人の行）は下限の対象外 | 理由つきで断る（`usage_withdraw_refused` を残す） |
 | coverage hint（`get_applicable_policy` の `coverage_hint`） | **かけない（受容）** | — |
 
 `recent_summaries_for_actor` の呼び出し元は workbench だけである。
 
-**coverage hint を床の対象外にする理由（受容したリスク）.** ヒントは毎ターンの
-`get_applicable_policy` で計算するので、床をかけるには毎ターン BigQuery の照会が1回増える。
+**coverage hint を下限の対象外にする理由（受容したリスク）.** ヒントは毎ターンの
+`get_applicable_policy` で計算するので、下限をかけるには毎ターン BigQuery の照会が1回増える。
 漏れうるのは「直近7日（`RECENT_WINDOW_DAYS`）の自分の記録漏れの**回数**を一行で」だけで、
 要約・log_id・日時は返らない。再登録の直後7日間に限り、前の持ち主の記録漏れ回数が
 ヒントに混ざりうる。害が小さく、コストが毎ターンかかるので受容する。
@@ -105,15 +105,15 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 
 | viewer の出どころ | 結び付け時刻 | 振る舞い |
 |---|---|---|
-| `resolve_viewer`（識別マップで解決。ホスト版・stdio 版の両方） | 記録あり | 床を適用して返す |
+| `resolve_viewer`（識別マップで解決。ホスト版・stdio 版の両方） | 記録あり | 下限を適用して返す |
 | 同上 | 不明（NULL・列追加前の行・管理者が sub を直接入れた行・ストア未配線・照会の失敗） | **空の結果＋理由**（「運営担当（スチュワード）に連絡してください」）。`refused=bind_unknown` を残す |
-| プロセス内で直接組み立てた viewer（テスト・オフライン開発。`identity_mapped=False`） | 問う先が無い | 日数の窓だけで返す（床なし） |
+| プロセス内で直接組み立てた viewer（テスト・オフライン開発。`identity_mapped=False`） | 問う先が無い | 日数の窓だけで返す（下限なし） |
 
 理由: 本番の入口は2つ（`build_request_context_factory` と `build_production_context`）とも
-`resolve_viewer` を通り、そこで必ず `identity_mapped=True` になる。したがって本番で床を
+`resolve_viewer` を通り、そこで必ず `identity_mapped=True` になる。したがって本番で下限を
 飛ばす経路は無い。直接組み立てた viewer は、他のツールでもそのまま信頼されている
 テスト用・開発用の viewer であり、識別マップそのものが無いので結び付け時刻を問えない。
-ホスト版で時刻が不明なときに「床なしで返す」を選ぶと、まさに使い回しの事故が起きる行
+ホスト版で時刻が不明なときに「下限なしで返す」を選ぶと、まさに使い回しの事故が起きる行
 （管理者が sub を入れ直した行など）で前の人の記録が出るので、断る側に倒す。
 
 **運用.** 断られた人は、スチュワードが該当行の `claimed_at` を（確認のうえ）設定し
@@ -123,7 +123,7 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 書き換えて行を新しい sub に向け直す場合は、**同じ更新で `claimed_at` を付け替えた時刻に
 する（または NULL にする）**。前の持ち主の `claimed_at` を残してはならない。`bound_at` は
 「いまの sub とその person_id の行の `claimed_at`」を読むので、古い時刻が残っていると
-新しい sub に前の持ち主の記録まで含む床が与えられ、この節の防御が外れる。NULL にした
+新しい sub に前の持ち主の記録まで含む下限が与えられ、この節の防御が外れる。NULL にした
 場合は本人が書き出し・取り下げを断られ、スチュワードへの連絡で改めて時刻を設定する。
 
 **未決（スキーマ変更が必要）.** 上の運用ルールは人手に頼っている。より強い対策は、
@@ -155,7 +155,7 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 
 呼ばれるたびに `tool_events` に `usage_exported` を残す（失敗しても書き出しは止めない）。
 中身は件数だけ（`days=<d>:k=<k>:n=<n>`、断ったときは `refused=unresolved` /
-`refused=not_org_member` / `refused=bind_unknown`）。取り下げの床による拒否は、取り下げの
+`refused=not_org_member` / `refused=bind_unknown`）。取り下げの下限による拒否は、取り下げの
 既存の記録（`usage_withdraw_refused`）に残る。書き出した記録の中身は残さない。
 
 ## 8. 受け入れ条件（tests/test_export_my_usage.py）
@@ -173,14 +173,14 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 - 識別マップで解決した viewer で結び付け時刻が不明・照会に失敗 → 空＋理由
 - `bound_at` は sub と person_id の組で引く（別の sub・別の person では引けない）。
   BigQuery 側はパラメータ束縛で、NULL を不明として返す
-- 床の適用（`not_before`）で InMemory と BigQuery が同じ行を返す
+- 下限の適用（`not_before`）で InMemory と BigQuery が同じ行を返す
 - （tests/test_owner_bind_floor.py）使い回しの後任者に対して、workbench の要約・`source_log_ids`
   に前の持ち主の行が出ない。結び付け時刻が不明なら workbench は要約なしで返り、
   `logs_withheld_reason` を付ける
 - 使い回しの後任者は前の持ち主の行を取り下げられない（「見つからない」と同じ答え）。
   自分の行は取り下げられる。結び付け前に同じ sub のハッシュで残った本人の行も取り下げられる。
   結び付け時刻が不明なら理由つきで断る。InMemory と BigQuery で同じ結果
-- 床の引き当ては1リクエストにつき1回
+- 下限の引き当ては1リクエストにつき1回
 - 本番の入口（`build_request_context_factory`・`build_production_context`）が作る viewer は
   `identity_mapped=True`
 
@@ -191,10 +191,10 @@ WACA Loop が **その人自身の利用記録だけ** を返す。自分の使�
 3. 取り下げた記録の要約は、本人にも **見せない**
 4. 組織のメンバーでない人の書き出しは **断る**
 5. 書き出しは、いまのログインがその person_id に結び付いた時刻以降の記録に **限る**。
-   結び付け時刻が不明なら断る（§4.1）。同じ床を workbench と取り下げにもかける
+   結び付け時刻が不明なら断る（§4.1）。同じ下限を workbench と取り下げにもかける
 
 ## 10. 既知のリスク（未決）
 
-- coverage hint は床の対象外（§4.1 で受容）。
+- coverage hint は下限の対象外（§4.1 で受容）。
 - 手での sub 付け替えは運用ルール頼みで、`claimed_sub_hash` による恒久対策はスキーマ変更が
   必要なため未決（§4.1）。

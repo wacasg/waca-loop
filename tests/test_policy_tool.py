@@ -23,12 +23,16 @@ def test_groups_by_level_floor_and_scope(term_store, embedder, policy_store):
     )
     out = _ctx(term_store, embedder, kyozai, policy_store).get_applicable_policy()
 
-    assert {r["row_id"] for r in out["level1"]} >= {"KYO-06"}       # dept 条件付き rule
+    assert {r["row_id"] for r in out["level1"]} >= {"KYO-06"}       # dept Level 1 rule
     assert {r["row_id"] for r in out["floor"]} == {"FLOOR-01", "FLOOR-02"}  # bright-lines surfaced
     level2 = {r["row_id"] for r in out["level2"]}
     assert "KYO-08" in level2 and "KYO-09" not in level2            # trial served, draft withheld
     assert out["version"] is not None
-    assert "採用レベル" in out["legend"]["level1"]                    # vocabulary rides along
+    # vocabulary rides along: levels are defined by who finalizes the output
+    assert "仕組みが出口を確定する" in out["legend"]["level2"]
+    assert "人が案件ごとに出口を確定する" in out["legend"]["level1"]
+    assert "AIを使わない" in out["legend"]["level0"]
+    assert out["legend"]["floor"].startswith("下限(is_floor)")
     # floor rows live only in `floor`, never in a level bucket (they carry level NULL)
     assert not any(r["is_floor"] for lvl in ("level2", "level1", "level0") for r in out[lvl])
     # each row carries its 迂回路/条件 (effect) — the guardrail content

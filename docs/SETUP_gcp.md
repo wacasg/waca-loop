@@ -926,8 +926,9 @@ curl -s "${MCP_PUBLIC_URL}/.well-known/oauth-authorization-server" | head -c 300
 
 - 接続に使う URL を表示する(ターミナルで実行: `echo "${MCP_PUBLIC_URL}/mcp"`)。claude.ai または
   Claude Desktop で、この URL をカスタムコネクタとして追加する(利用者向けの手順は
-  [MANUAL_users.md §2](MANUAL_users.md#2-導入手順))。末尾の `/mcp` は必須である(claude.ai は入力した URL を
-  そのまま MCP エンドポイントとして使い、`/mcp` を補完しない。ベース URL のみの場合、OAuth は通るがその後
+  [MANUAL_users.md §2](MANUAL_users.md#2-導入手順)。Claude の手順は [MANUAL_claude.md](MANUAL_claude.md))。
+  末尾の `/mcp` は必須である(claude.ai は入力した URL をそのまま MCP エンドポイントとして使い、
+  `/mcp` を補完しない。ベース URL のみの場合、OAuth は通るがその後
   `POST / → 404` で失敗する)。Claude が自動登録(DCR)を行い、ブラウザで Google のログイン画面が開くので
   承認する。
 - `oauth_identity_map` に登録されていないアカウントでは「登録されていません。管理者に連絡してください」の

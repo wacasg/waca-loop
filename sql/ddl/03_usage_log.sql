@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS `<DS_LEDGER>.usage_log` (
   actor_id      STRING,                     -- persons.person_id（解決できた場合）
   actor_raw     STRING,                     -- 解決不能時の識別（OAuth sub のハッシュ等）
   client        STRING NOT NULL,            -- claude_desktop|claude_code|chatgpt|gemini|other
-  use_category  STRING NOT NULL,            -- l2|l1|l0|prohibited（利用区分。三色の入力は
+  use_category  STRING NOT NULL,            -- l2|l1|l0|prohibited（利用区分。旧表記の三色の入力は
                                           --   🟢→l2 / 🟡→l1 / 🔴→l0 に読み替える）
                                           -- 集計注意: 下限件数を数えるときは
                                           --   use_category 単独でなく policy_row_ids

@@ -265,7 +265,7 @@ def test_csv_neutralises_formula_cells():
     assert "'=HYPERLINK" in out
 
 
-# --- 結び付け時刻の床（SPEC §4.1） ------------------------------
+# --- 結び付け時刻の下限（SPEC §4.1） ------------------------------
 
 
 def _mapped_ctx(subject, persons, store, trail=None):
@@ -415,7 +415,7 @@ def test_twins_apply_the_bind_floor_identically(make):
     floor = now - timedelta(days=1, hours=12)        # a1(2日前) より後、a2(1日前) より前
     got = store.rows_for_actor("p_a", days=30, limit=10, now=now, not_before=floor)
     assert [r["log_id"] for r in got] == [ids["a2"]]
-    # 床が窓より古ければ窓が効く
+    # 下限が窓より古ければ窓が効く
     got = store.rows_for_actor(
         "p_a", days=30, limit=10, now=now, not_before=now - timedelta(days=90)
     )
