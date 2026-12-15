@@ -5,7 +5,7 @@ Pure logic — no BigQuery imports. A row participates only when its human-autho
 triggers, WACA Loop only reads them). Advisory by design: the caller records the usage
 regardless — 統治の負荷はリスクに比例, warn and show the detour, never block.
 
-Policy rows carry 採用レベル ``level`` + ``is_floor``, and the *ledger* axis
+Policy rows carry 活用レベル ``level`` + ``is_floor``, and the *ledger* axis
 ``use_category`` speaks the same canon — **L0/L1/L2 ＋ 禁止列挙** — so a fired row maps
 onto it directly.
 """
@@ -30,8 +30,8 @@ def _rule_severity(rule: PolicyRule) -> int:
     """Map a policy row onto the ledger's L0/L1/L2＋禁止列挙 severity scale (§9.4).
 
     下限 (``is_floor``) is its own heaviest bucket (``prohibited``), separate from level 0.
-    Level 0 (未使用 — the org has decided not to use AI here) sits just below;
-    level 1 (条件付き) in the middle; level 2 (そのまま採用) is lightest. An unlabeled
+    Level 0 (AIを使わない — the org has decided not to use AI here) sits just below;
+    level 1 (人が出口を確定) in the middle; level 2 (仕組みが出口を確定) is lightest. An unlabeled
     business row defaults to the middle — conservative without crying wolf.
     """
     if rule.is_floor:

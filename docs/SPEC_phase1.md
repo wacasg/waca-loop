@@ -132,9 +132,9 @@ TOOL lookup_terms
 TOOL log_usage             # 毎プロンプトで必ず呼ぶ（システムプロンプトで強制）
   desc: 利用を層1台帳に記録（要約のみ・逐語送信しない）。ポリシー行に紐づけ、助言を返す（§9）。
   input:
-    use_category: "l2"|"l1"|"l0"|"prohibited"   # L2=そのまま採用 / L1=条件つき /
-                                                # L0=いまは使わない / prohibited=禁止列挙
-                                                # （red/yellow/green の三色も受理し写像）
+    use_category: "l2"|"l1"|"l0"|"prohibited"   # L2=仕組みが出口を確定 / L1=人が出口を確定 /
+                                                # L0=AIを使わない / prohibited=下限（禁止列挙）
+                                                # （旧表記 red/yellow/green の三色も受理し写像）
     data_kinds:   string[]   # pii|confidential|internal|public|core_asset|final_judgment|none
                              # ＋ 該当ポリシー行の trigger_kinds（R9）。語彙外の自由記述は
                              # internal へ寄せ（none ではない＝無害側に倒さない）、写せなかった
@@ -182,7 +182,8 @@ TOOL get_company_context   # 任意：用語＋直近の関連情報をまとめ
 `signature/prompt.py` が供給する固定文（注入する規約）：
 
 1. ユーザ入力ごとに、必ず `log_usage` を呼ぶ（`use_category`, `data_kinds`, `summary` を生成して送る）。
-   `use_category` は `l2`/`l1`/`l0`/`prohibited`（L0/L1/L2＋禁止列挙）から選ぶ。
+   `use_category` は `l2`/`l1`/`l0`/`prohibited`（L0/L1/L2＋禁止列挙）から、照らした行の Level に
+   合わせて選ぶ（l2＝仕組みが出口を確定 / l1＝人が出口を確定 / l0＝AIを使わない / prohibited＝下限）。
 2. 組織固有の語・人名・略語が出たら `lookup_terms` で解決してから答える。
 3. 出力の冒頭に委任タグ（`[AI完結]` / `[要人間判断]`）。
 4. 解釈に曖昧さがあれば「〜の意味で解釈しました」を一行添える（Description）。
@@ -233,28 +234,37 @@ positive_list_check(expected_actors: set, window: 直近N日):
 
 ## 9. Policy Layer（AIポリシーの配達）
 
-> **語彙**: ポリシーの語彙は **level 0/1/2（採用レベル）＋床行（`is_floor`＝明示的禁止リスト）** である
+> **語彙**: ポリシーの語彙は **level 0/1/2（活用レベル）＋下限行（`is_floor`＝明示的禁止リスト）** である
 > （`get_applicable_policy` は level2/level1/level0/floor 別＋legend で返す）。台帳の `use_category` も
 > 同じ語彙（`l2|l1|l0|prohibited`）を使う。§9.4 の `suggested_category` は発火行の level/is_floor を
 > この台帳語彙へ写像して返す。
+>
+> **活用レベル**は、誰が出口を確定するかで決まる。許可・禁止の区分ではなく、現在地を示す。
+>
+> - Level 2 — AIが自動的に作業を行う。決めた条件・手順・範囲で、仕組みが出口を確定する
+>   （人は仕組みの設計・監視・停止を担う）
+> - Level 1 — 人がAIを使う。人が案件ごとに出口を確定する（`effect` の条件に従う）
+> - Level 0 — AIを使わない。その業務は人が行う
+>
+> **下限**（`is_floor`）は、Level にかかわらず例外なく適用する最小限の決まりである。
 
 組織のAIポリシーを「利用の現場に届く実行可能なデータ」にする層。人間が行を起案・承認し、
 WACA Loop は**読む（配達係）だけ**——行の承認・書換えはしない（§9.6 の境界）。ブロックはせず、
 警告と迂回路の提示のみ（統治の負荷はリスクに比例）。個人ポリシー（③）は対象外——
-組織の床（①`scope_unit='org'`）＋部署（②`scope_unit`=部署のユニット）のみ。
+組織の下限（①`scope_unit='org'`）＋部署（②`scope_unit`=部署のユニット）のみ。
 
 ### 9.1 データモデル
 
 `<DS_FEEDBACK>.policy`（`sql/ddl/08_policy.sql` / `models.PolicyRule`）:
 `row_id`（人が付ける安定キー、例 KYO-6。シートからの同期 `scripts/sync_policy_from_sheet.py` は番号を
 ゼロ埋めしない形に揃える。ストアは row_id を不透明な文字列として扱い、形式は検証しない）, `scope_unit`,
-`level`（採用レベル 0/1/2。床行は NULL）, `line`, `effect`
-（床の迂回路 / 条件）, `is_floor`, `status`, `version`, `trigger_kinds`
+`level`（活用レベル 0/1/2。下限行は NULL）, `line`, `effect`
+（下限の迂回路 / 条件）, `is_floor`, `status`, `version`, `trigger_kinds`
 （この行を発火させる data_kinds。**人が書き WACA Loop は読むだけ**）。
 
 ### 9.2 配達 — `get_applicable_policy`
 
-閲覧者の適用行（床＋自部署）を採用レベル別（level2/level1/level0）＋床（floor）で返す
+閲覧者の適用行（下限＋自部署）を活用レベル別（level2/level1/level0）＋下限（floor）で返す
 （`legend` に語彙説明を同梱。**可視行ゼロのビューアには legend も空** — フェイルクローズ）。
 level 未設定の業務行は消さずに level1 として配達する（§9.4 の判定既定と一致 —
 ACL を通った行が応答から黙って消えてはならない）。ACL は他ストアと同じ二重ゲート
@@ -278,7 +288,7 @@ level1→l1、level2→l2、level 未設定の業務行→l1＝§9.2 の配達�
 （他部署の trigger が漏れない）。
 
 `data_kinds` 追加語彙: `core_asset`（コア資産の丸ごと持ち出し相当）/ `final_judgment`
-（最終判断の委任相当）。床行の trigger は行の `trigger_kinds` に持つ（例:
+（最終判断の委任相当）。下限行の trigger は行の `trigger_kinds` に持つ（例:
 FLOOR-01=`pii` / FLOOR-02=`core_asset` / FLOOR-03=`final_judgment`。`sample/policy.json` の記入例には
 FLOOR-01・FLOOR-02 の2行がある）。
 
@@ -287,7 +297,7 @@ FLOOR-01・FLOOR-02 の2行がある）。
 | # | 観点 | 期待 |
 | --- | --- | --- |
 | P1 | 台帳アンカー | `policy_row_ids` 指定で行ID配列＋version が台帳に入る。未指定は空配列 `[]` |
-| P2 | 床警告（is_floor） | `data_kinds=["pii"]` で床行の `floor_warnings`（迂回路つき）が返り、記録は成功する |
+| P2 | 下限の警告（is_floor） | `data_kinds=["pii"]` で下限行の `floor_warnings`（迂回路つき）が返り、記録は成功する |
 | P3 | 不一致フラグ | l2 申告＋pii → `mismatch=true`。台帳の `use_category` は申告値のまま |
 | P4 | 非発火 | trigger に触れない data_kinds では警告なし・mismatch=false |
 | P5 | ACL | 他部署スコープの行は判定に参加しない（二重ゲート） |
@@ -319,13 +329,13 @@ WACA Loop は承認日を書かない。
 
 ### 9.7 名簿・ディレクトリに関する一線の判定基準
 
-「名簿かどうか」の二択ではなく、**3つの軸**で床（禁止の一線）を判定する。
+「名簿かどうか」の二択ではなく、**3つの軸**で下限（禁止の一線）を判定する。
 
-- **経路**: 安全チャネル（WACA Loop＝学習不使用＋守秘＋アクセス制御）の中であれば床ではない。安全で
-  ない外部ツールや外部への持ち出しは床に当たる。
-- **粒度**: 目的に必要な最小限（氏名・所属・役割・専門・同意）は床ではない。生の個人情報の束（生年月日・個人の
-  連絡先・ID）は床に当たる（安全チャネル内でも sensitivity=sensitive＋owner_unit＋steward 限定で最小限とする）。
-- **全量・復元性**: 目的の範囲の一部であれば可。丸ごと、あるいは全件を復元できる形は床に当たる。
+- **経路**: 安全チャネル（WACA Loop＝学習不使用＋守秘＋アクセス制御）の中であれば下限に当たらない。安全で
+  ない外部ツールや外部への持ち出しは下限に当たる。
+- **粒度**: 目的に必要な最小限（氏名・所属・役割・専門・同意）は下限に当たらない。生の個人情報の束（生年月日・個人の
+  連絡先・ID）は下限に当たる（安全チャネル内でも sensitivity=sensitive＋owner_unit＋steward 限定で最小限とする）。
+- **全量・復元性**: 目的の範囲の一部であれば可。丸ごと、あるいは全件を復元できる形は下限に当たる。
 
 設計上の裏付け: `persons` のスキーマは個人情報を最小限にしている（display_name・unit_path・consent・status
 のみで、生年月日や連絡先の列を持たない）。ガードレールとして、persons に生の個人情報の列を足さないこと、

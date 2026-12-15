@@ -2,6 +2,21 @@
 
 本プロジェクトのバージョン番号は [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
+## [1.1.1] - 2026-12-15
+
+### 追加
+
+- ChatGPT(Web 版)から接続する利用者向けの手順書 `docs/MANUAL_chatgpt.md` を追加。
+- Claude から接続する手順を `docs/MANUAL_claude.md` に分けた。`docs/MANUAL_users.md` は、Claude と ChatGPT に
+  共通の手順(運用ルール・接続の確認・使い方)をまとめた手順書にした。
+
+### 修正
+
+- `get_applicable_policy` が返す活用レベルの説明を、誰が出口を確定するかで書き直した(Level 2 = 仕組みが
+  確定する / Level 1 = 人が案件ごとに確定する / Level 0 = AI を使わない)。
+- `get_applicable_policy` と `log_usage` の説明、出力規約、文書の表記を、「活用レベル」「下限」にそろえた。
+- Claude の接続手順を、今の claude.ai の画面(プラグイン → 追加 → カスタムコネクタを追加)に合わせた。
+
 ## [1.1.0] - 2026-11-16
 
 - 新ツール `export_my_usage` を追加。利用者が自分の AI 利用記録(台帳)だけを、一覧と CSV で
@@ -31,5 +46,6 @@
 
 最初の公開版。機能・導入方法は [README.md](README.md) を参照。
 
+[1.1.1]: https://github.com/wacasg/waca-loop/releases/tag/v1.1.1
 [1.1.0]: https://github.com/wacasg/waca-loop/releases/tag/v1.1.0
 [1.0.0]: https://github.com/wacasg/waca-loop/releases/tag/v1.0.0

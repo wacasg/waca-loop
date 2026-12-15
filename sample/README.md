@@ -8,7 +8,7 @@ WACA Loop を導入する際に作成する設定ファイルと名簿の記入�
 | `org.toml` | 組織設定(組織名・ドメイン・特別なユニット・業務判定の語・部署名の対応表) | リポジトリ直下の `org.example.toml` を `org.toml` にコピーして記入する |
 | `members.json` | 名簿(氏名・メールアドレス・所属ユニット・役割) | リポジトリ直下の `members.example.json` を `members.json` にコピーして記入する |
 | `terms.json` | 用語(5語) | 動作確認用。`python scripts/seed_terms.py sample/terms.json` で投入する |
-| `policy.json` | AI ポリシー(禁止事項2行・業務ルール3行) | 動作確認用。`python scripts/seed_policy.py sample/policy.json` で投入する |
+| `policy.json` | AI ポリシー(下限2行・業務ルール3行) | 動作確認用。`python scripts/seed_policy.py sample/policy.json` で投入する |
 
 `org.toml` と `members.json` は組織の実データとなるため、git の管理対象外としている
 (`.gitignore` で除外済み)。リポジトリにはコミットしないこと。

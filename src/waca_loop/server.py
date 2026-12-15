@@ -214,7 +214,7 @@ class _PersonSearch(Protocol):
     def roster_names(self) -> tuple[str, ...]:
         ...
 
-    # export_my_usage の結び付け時刻の床（SPEC_export_my_usage §4.1）。双子の両方にある。
+    # export_my_usage の結び付け時刻の下限（SPEC_export_my_usage §4.1）。双子の両方にある。
     def bound_at(self, subject: str, person_id: str) -> Any | None:
         ...
 
@@ -2110,10 +2110,10 @@ class ServerContext:
 
     # TOOL get_applicable_policy — 配達係 (SPEC_phase1 §9): serve the viewer's rows.
     def get_applicable_policy(self, task_hint: str | None = None) -> dict:
-        """Serve the viewer's applicable policy (org floor + their dept rows) grouped by 採用レベル.
+        """Serve the viewer's applicable policy (org floor + their dept rows) grouped by 活用レベル.
 
-        Business rows group under ``level2`` (そのまま採用) / ``level1`` (条件付き) /
-        ``level0`` (未使用); the ``floor`` list carries the absolute bright-lines (with their
+        Business rows group under ``level2`` (仕組みが出口を確定) / ``level1`` (人が出口を確定) /
+        ``level0`` (AIを使わない); the ``floor`` list carries the absolute bright-lines (with their
         迂回路). ``legend`` explains the vocabulary so the consuming model needs no side channel.
         ``task_hint`` is accepted but does not rank; all applicable rows are returned.
         WACA Loop only *reads* here — it never approves or edits the human-authored rows
@@ -2202,10 +2202,19 @@ class ServerContext:
             "level0": by[0],
             "floor": [_row(r) for r in rules if r.is_floor],
             "legend": {
-                "level2": "採用レベル2 — そのまま採用してよい行為",
-                "level1": "採用レベル1 — 条件付き（effect の条件・安全チャネル経由で）",
-                "level0": "採用レベル0 — 未使用（AI利用を差し控える行為）",
-                "floor": "禁止床(is_floor) — 絶対の下限。effect の迂回路を案内する",
+                "level2": (
+                    "Level 2 — AIが自動的に作業を行う。決めた条件・手順・範囲で、"
+                    "仕組みが出口を確定する（人は仕組みの設計・監視・停止を担う）"
+                ),
+                "level1": (
+                    "Level 1 — 人がAIを使う。人が案件ごとに出口を確定する"
+                    "（effect の条件に従う）"
+                ),
+                "level0": "Level 0 — AIを使わない。その業務は人が行う",
+                "floor": (
+                    "下限(is_floor) — Level にかかわらず例外なく適用する。"
+                    "effect の迂回路を案内する"
+                ),
             },
             "version": max((r.version for r in rules), default=None),
         }
@@ -2889,8 +2898,10 @@ def build_mcp(
     @mcp.tool(
         description=(
             "組織の業務の場合のみ・毎ターン必ず、利用を層1台帳に記録する（要約のみ・逐語送信しない）。"
-            "use_category は l2|l1|l0|prohibited（L2=そのまま採用 / L1=条件つき / L0=いまは使わない"
-            " / prohibited=禁止列挙に該当）、org_context に組織との関連を、policy_row_ids に"
+            "use_category は l2|l1|l0|prohibited（l2=仕組みが出口を確定する Level 2 の業務 /"
+            " l1=人が出口を確定する Level 1 の業務 / l0=AIを使わない Level 0 の業務"
+            " / prohibited=下限（禁止列挙）に該当）、"
+            "org_context に組織との関連を、policy_row_ids に"
             "get_applicable_policy の該当行IDを渡す。他組織・私事は記録禁止 — set_session_scope で"
             "external/private を宣言し、帰属が曖昧ならユーザーに確認。"
             "request_id は**この1件の記録の再送キー**（任意・id 形のみ）— 書き込みが"
@@ -3140,8 +3151,8 @@ def build_mcp(
 
     @mcp.tool(
         description=(
-            "この部署・作業に効くAIポリシーを返す（採用レベル2=そのまま/1=条件付き/0=未使用、"
-            "禁止床=迂回路つき）。AI利用の前に確認 (SPEC_phase1 §9.2)。"
+            "この部署・作業に効くAIポリシーを返す（Level 2=仕組みが出口を確定 / 1=人が出口を確定"
+            " / 0=AIを使わない、下限=迂回路つき）。AI利用の前に確認 (SPEC_phase1 §9.2)。"
             "coverage_hint が返ったら、その1行をユーザに伝えること"
             "（自分の記録の取りこぼしについての助言。利用は止めない）。"
         )

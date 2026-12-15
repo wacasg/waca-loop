@@ -1,4 +1,4 @@
-"""結び付け時刻の床（SPEC_export_my_usage §4.1）: workbench と取り下げにもかかる."""
+"""結び付け時刻の下限（SPEC_export_my_usage §4.1）: workbench と取り下げにもかかる."""
 
 from __future__ import annotations
 
@@ -147,7 +147,7 @@ def test_in_memory_recent_summaries_applies_not_before():
 
 
 class _RecordingClient:
-    """BigQuery の SQL とパラメタを記録する偽物。床より古い行もわざと返す."""
+    """BigQuery の SQL とパラメタを記録する偽物。下限より古い行もわざと返す."""
 
     def __init__(self, rows):
         self.rows, self.calls = rows, []
@@ -178,7 +178,7 @@ def test_bigquery_recent_summaries_binds_the_floor_and_rechecks_in_process():
     sql, params = client.calls[-1]
     assert "l.occurred_at >= @since" in sql and params["since"] == floor
     assert floor.isoformat() not in sql
-    # 床なしなら述語も足さない（既存の呼び出しは変わらない）
+    # 下限なしなら述語も足さない（既存の呼び出しは変わらない）
     store.recent_summaries_for_actor(v, PID, limit=10)
     assert "@since" not in client.calls[-1][0]
 
@@ -211,7 +211,7 @@ def test_withdrawal_with_unknown_bind_time_is_refused_with_reason():
 
 
 def test_own_pre_binding_rows_by_subject_hash_stay_withdrawable():
-    """sub 自身のハッシュで残った行（結び付け前の本人の行）は床の対象外 — 同じ Google sub."""
+    """sub 自身のハッシュで残った行（結び付け前の本人の行）は下限の対象外 — 同じ Google sub."""
     from waca_loop.grounding.persons import hash_subject
 
     store = InMemoryUsageLogStore()
@@ -247,7 +247,7 @@ def test_twins_apply_the_withdrawal_floor_identically(make):
     kw = {"actor_id": PID, "actor_raw": None, "reason": "private", "actor_not_before": floor}
     assert store.withdraw(old, **kw) is False
     assert store.withdraw(new, **kw) is True
-    # 床なし（in-process viewer）
+    # 下限なし（in-process viewer）
     assert store.withdraw(old, **{**kw, "actor_not_before": None}) is True
     if client is not None:
         sql = next(s for s in client.sqls if "INSERT INTO" in s and "usage_withdrawals" in s)

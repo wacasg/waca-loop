@@ -23,8 +23,8 @@ SYSTEM_PROMPT_RULES = f"""\
 [WACA Loop 出力規約 / 4D署名]
 1. ユーザ入力ごとに、必ず log_usage を呼ぶ（use_category, data_kinds, summary を生成して送る）。
    逐語の生プロンプトは送らず、要点要約のみを送ること。
-   use_category は l2（そのまま採用）/ l1（条件つき）/ l0（いまは使わない）/ prohibited
-   （禁止列挙に該当）から選ぶ。
+   use_category は、照らした行の Level に合わせて l2（仕組みが出口を確定する業務）/
+   l1（人が出口を確定する業務）/ l0（AIを使わない業務）/ prohibited（下限に該当）から選ぶ。
    data_kinds は pii / confidential / internal / public に加え、コア資産の丸ごと持ち出しに
    相当するなら core_asset、最終判断（採点・認定・契約等）の委任に相当するなら
    final_judgment を含めること。get_applicable_policy で該当したポリシー行があれば、

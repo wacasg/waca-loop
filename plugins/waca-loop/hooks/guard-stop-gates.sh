@@ -33,7 +33,7 @@ done <<< "$DIFF_FILES"
 
 if [ -n "$HITS" ]; then
   MSG="${MSG}[WACA Loop G2] 三色語彙または tier 文字列の直書き比較が差分に入っています。
-採用レベルは level 0/1/2 + is_floor、可視性判定は retrieval/acl.py の関数経由が正典です。
+活用レベルは level 0/1/2 + is_floor、可視性判定は retrieval/acl.py の関数経由が正典です。
 定義元のファイルには 'vocab-definition-site' マーカーを付けると除外されます。${HITS}
 
 "

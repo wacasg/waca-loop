@@ -8,7 +8,7 @@ Idempotent upsert (delete-by-row_id then load job), like seed_terms.py — safe 
 Input JSON: list of {row_id, scope_unit, level?, line, effect?, is_floor?, status?,
 version?, trigger_kinds?} — trigger_kinds lists the data_kinds that fire this row (§9.4).
 
-レベル制: ``level`` is the 採用レベル (0=未使用/1/2) for
+レベル制: ``level`` is the 活用レベル (0/1/2) for
 business rows; floor rows carry no level (null) and are governed by is_floor. Each business
 row's level is an explicit 管理者 authorization. A ``color`` key in the seed is ignored.
 
@@ -95,8 +95,8 @@ def main() -> int:
     if args.dry_run:
         print(f"-- would upsert {len(rows)} policy rows into {settings.policy_table}:")
         for r in rows:
-            floor = " 禁止床" if r["is_floor"] else ""
-            level = "床" if r["level"] is None else f"L{r['level']}"
+            floor = " 下限" if r["is_floor"] else ""
+            level = "--" if r["level"] is None else f"L{r['level']}"
             print(f"   {r['row_id']:9s} {level:3s} {r['scope_unit']:14s}{floor}  {r['line']}")
         if args.prune:
             print(f"-- and would DELETE every row whose row_id is not among the {len(rows)} above")

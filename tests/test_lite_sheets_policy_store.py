@@ -478,7 +478,7 @@ def test_non_org_member_gets_nothing_from_all_lite_sheets_read_methods() -> None
             {"source_id": "edu", "source_type": "policy_tab", "tab_name": "kyozai"}
         ],
         "policy_guides": [{"guide_id": "g", "summary": "要約"}],
-        "policy_floors": [{"row_id": "FLOOR-01", "line": "床", "effect": "迂回"}],
+        "policy_floors": [{"row_id": "FLOOR-01", "line": "下限", "effect": "迂回"}],
         "safe_channels": [
             {"channel_id": "waca_loop", "scope_unit": "kyozai", "status": "approved"},
         ],
